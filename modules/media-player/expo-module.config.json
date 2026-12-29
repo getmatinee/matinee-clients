@@ -1,0 +1,9 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["MediaPlayerModule"]
+  },
+  "android": {
+    "modules": ["ch.matinee.mobile.media.MediaPlayerModule"]
+  }
+}

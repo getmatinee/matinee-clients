@@ -1,0 +1,115 @@
+# Copyright (C) 2024-2026 Swissmakers GmbH
+# Author: Michael André Reber
+# License: AGPL-3.0-or-later
+# https://github.com/getmatinee/matinee
+
+# GitHub CI that checks the apps and builds a release APK of the TV and the phone target
+
+name: build-android
+
+on:
+  push:
+    branches: [main]
+  pull_request: {}
+  workflow_dispatch: {}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      MATINEE_WEB: .matinee-web
+      MATINEE_TRANSLATIONS: .matinee-translations
+    container:
+      image: docker.io/reactnativecommunity/react-native-android:v21.0
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Checkout shared web sources
+        uses: actions/checkout@v7.0.1
+        with:
+          repository: getmatinee/matinee-web
+          ref: v2.3.0
+          path: .matinee-web
+
+      - name: Checkout translations
+        uses: actions/checkout@v7.0.1
+        with:
+          repository: getmatinee/matinee-translations
+          ref: v2.3.0
+          path: .matinee-translations
+
+      - uses: actions/setup-node@v7.0.0
+        with:
+          node-version: 24.21.0
+
+      - name: Cache npm
+        uses: actions/cache@v6.1.0
+        with:
+          path: ~/.npm
+          key: matinee-clients-npm-${{ hashFiles('package-lock.json') }}
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm test
+
+  apk:
+    needs: check
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: tv
+            app: matinee-tv
+            expo_tv: '1'
+            module_tests: ':codec-support:testDebugUnitTest :setup-server:testDebugUnitTest'
+          - target: phone
+            app: matinee-mobile
+            expo_tv: ''
+            module_tests: ':downloads:testDebugUnitTest :media-player:testDebugUnitTest :phone-system:testDebugUnitTest :qr-scanner:testDebugUnitTest'
+    container:
+      image: docker.io/reactnativecommunity/react-native-android:v21.0
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - uses: actions/setup-node@v7.0.0
+        with:
+          node-version: 24.21.0
+
+      - name: Cache gradle + npm
+        uses: actions/cache@v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            ~/.npm
+          key: matinee-clients-${{ matrix.target }}-${{ hashFiles('package-lock.json') }}
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Expo prebuild
+        env:
+          EXPO_TV: ${{ matrix.expo_tv }}
+          MATINEE_BUILD: ${{ vars.MATINEE_BUILD || '2' }}
+        run: CI=1 npx expo prebuild --platform android --no-install --clean
+
+      - name: Module tests and release APK
+        env:
+          NODE_OPTIONS: --max-old-space-size=1024
+        run: |
+          cd android
+          ./gradlew ${{ matrix.module_tests }} assembleRelease --no-daemon --max-workers=2
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v7.0.1
+        with:
+          name: ${{ matrix.app }}-apk
+          path: android/app/build/outputs/apk/release/app-release.apk

@@ -1,0 +1,21 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="media_browse_recent">Zletscht</string>
+    <string name="media_browse_albums">Albe</string>
+    <string name="media_browse_artists">Künschtler</string>
+    <string name="media_browse_genres">Genres</string>
+    <string name="media_browse_playlists">Playlists</string>
+    <string name="media_browse_audiobooks">Hörbüecher</string>
+    <string name="media_browse_favorites">Favorite</string>
+    <string name="media_browse_group_continue">Witerlose</string>
+    <string name="media_browse_group_recent">Zletscht gspilt</string>
+    <string name="media_browse_group_all">Aui</string>
+    <string name="media_action_favorite">Favorit</string>
+    <string name="media_browse_error">Inhalte nid verfüegbar. Serververbindig prüefe</string>
+    <string name="media_browse_reconnect">Mäld di uf dim Handy bi Matinee a</string>
+    <string name="media_browse_library">Bibliothek dürsueche</string>
+    <string name="media_browse_offline_group">Offline, Downloads</string>
+    <string name="media_action_seek_back">10 Sekunde zrügg</string>
+    <string name="media_action_seek_forward">10 Sekunde vüre</string>
+    <string name="media_channel_playback">Widergab</string>
+</resources>

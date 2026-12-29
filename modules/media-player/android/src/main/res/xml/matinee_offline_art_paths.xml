@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The posters of offline downloads, which the media session hands to the system and the car -->
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <files-path name="offline_art" path="matinee/art/" />
+</paths>

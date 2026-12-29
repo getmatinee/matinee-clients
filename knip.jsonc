@@ -1,0 +1,7 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  // Expo loads these local plugins from app.config.js
+  "entry": ["plugins/*.js"],
+  // Expo supplies this dependency and rejects a separate installation
+  "ignoreDependencies": ["expo-modules-core"]
+}

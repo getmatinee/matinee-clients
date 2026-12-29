@@ -1,0 +1,19 @@
+// Copyright (C) 2024-2026 Swissmakers GmbH
+// Author: Michael André Reber
+// License: AGPL-3.0-or-later
+// https://github.com/getmatinee/matinee
+
+// Android build of the navigation-sound Expo module
+
+apply plugin: 'expo-module-gradle-plugin'
+
+group = 'ch.matinee.tv.navigationsound'
+version = '0.1.0'
+
+android {
+  namespace = 'ch.matinee.tv.navigationsound'
+  defaultConfig {
+    versionCode = 1
+    versionName = '0.1.0'
+  }
+}

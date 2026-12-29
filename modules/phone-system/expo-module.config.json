@@ -1,0 +1,10 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["PhoneSystemModule"],
+    "appDelegateSubscribers": ["PhoneSystemAppDelegate"]
+  },
+  "android": {
+    "modules": ["ch.matinee.mobile.system.PhoneSystemModule"]
+  }
+}

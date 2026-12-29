@@ -1,0 +1,32 @@
+{
+  "en_US": {
+    "NSLocalNetworkUsageDescription": "Matinee connects to your media server on the local network.",
+    "NSPhotoLibraryUsageDescription": "Matinee uses the picture you choose as your profile picture.",
+    "NSCameraUsageDescription": "Matinee uses the camera only to scan the QR code on your TV."
+  },
+  "de_DE": {
+    "NSLocalNetworkUsageDescription": "Matinee verbindet sich mit deinem Medienserver im lokalen Netzwerk.",
+    "NSPhotoLibraryUsageDescription": "Matinee verwendet das Bild, das du auswählst, als dein Profilbild.",
+    "NSCameraUsageDescription": "Matinee verwendet die Kamera nur, um den QR-Code auf deinem TV zu scannen."
+  },
+  "de_CH": {
+    "NSLocalNetworkUsageDescription": "Matinee verbingt sech mit dim Medieserver im lokale Netzwärk.",
+    "NSPhotoLibraryUsageDescription": "Matinee bruucht ds Biud, wo du uswählsch, aus dis Profilbiud.",
+    "NSCameraUsageDescription": "Matinee bruucht d Kamera nume, zum dr QR-Code uf dim TV z scanne."
+  },
+  "it_IT": {
+    "NSLocalNetworkUsageDescription": "Matinee si collega al tuo server multimediale nella rete locale.",
+    "NSPhotoLibraryUsageDescription": "Matinee usa l'immagine che scegli come immagine del profilo.",
+    "NSCameraUsageDescription": "Matinee usa la fotocamera solo per scansionare il codice QR sulla tua TV."
+  },
+  "es_ES": {
+    "NSLocalNetworkUsageDescription": "Matinee se conecta a tu servidor multimedia en la red local.",
+    "NSPhotoLibraryUsageDescription": "Matinee usa la imagen que eliges como foto de perfil.",
+    "NSCameraUsageDescription": "Matinee usa la cámara solo para escanear el código QR de tu TV."
+  },
+  "fr_FR": {
+    "NSLocalNetworkUsageDescription": "Matinee se connecte à ton serveur multimédia sur le réseau local.",
+    "NSPhotoLibraryUsageDescription": "Matinee utilise l'image que tu choisis comme photo de profil.",
+    "NSCameraUsageDescription": "Matinee utilise l'appareil photo uniquement pour scanner le code QR sur ta TV."
+  }
+}

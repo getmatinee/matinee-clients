@@ -1,0 +1,23 @@
+// Copyright (C) 2024-2026 Swissmakers GmbH
+// Author: Michael André Reber
+// License: AGPL-3.0-or-later
+// https://github.com/getmatinee/matinee
+
+// Android build of the setup-server Expo module, which only the TV app starts
+
+apply plugin: 'expo-module-gradle-plugin'
+
+group = 'ch.matinee.tv.setupserver'
+version = '0.1.0'
+
+android {
+  namespace = 'ch.matinee.tv.setupserver'
+  defaultConfig {
+    versionCode = 1
+    versionName = '0.1.0'
+  }
+}
+
+dependencies {
+  testImplementation 'junit:junit:4.13.2'
+}

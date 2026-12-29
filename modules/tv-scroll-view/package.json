@@ -1,0 +1,7 @@
+{
+  "name": "tv-scroll-view",
+  "version": "0.1.0",
+  "description": "A native scroll view of its own for every list of the Apple TV app",
+  "license": "AGPL-3.0-or-later",
+  "private": true
+}

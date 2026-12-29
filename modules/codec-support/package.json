@@ -1,0 +1,8 @@
+{
+  "name": "codec-support",
+  "version": "0.1.0",
+  "description": "Reports device-decodable video codecs",
+  "license": "AGPL-3.0-or-later",
+  "main": "index.ts",
+  "private": true
+}

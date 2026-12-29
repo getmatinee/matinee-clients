@@ -1,0 +1,8 @@
+{
+  "name": "navigation-sound",
+  "version": "0.1.0",
+  "description": "One directional sound for every D-pad focus move on Android TV",
+  "license": "AGPL-3.0-or-later",
+  "main": "index.ts",
+  "private": true
+}

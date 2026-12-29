@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The web theme's primary-500 accent, tinting the status bar icon and app name in notifications -->
+    <color name="matinee_accent">#B5502E</color>
+</resources>

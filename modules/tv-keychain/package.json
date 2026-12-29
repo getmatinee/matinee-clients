@@ -1,0 +1,8 @@
+{
+  "name": "tv-keychain",
+  "version": "0.1.0",
+  "description": "Device tokens of the Apple TV app in the Keychain",
+  "license": "AGPL-3.0-or-later",
+  "main": "index.ts",
+  "private": true
+}

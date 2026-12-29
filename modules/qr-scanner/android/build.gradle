@@ -1,0 +1,29 @@
+// Copyright (C) 2024-2026 Swissmakers GmbH
+// Author: Michael André Reber
+// License: AGPL-3.0-or-later
+// https://github.com/getmatinee/matinee
+
+// Android build of the qr-scanner Expo module, which only the phone app links
+
+apply plugin: 'expo-module-gradle-plugin'
+
+group = 'ch.matinee.mobile.qrscanner'
+version = '0.1.0'
+
+android {
+  namespace = 'ch.matinee.mobile.qrscanner'
+  defaultConfig {
+    versionCode = 1
+    versionName = '0.1.0'
+  }
+}
+
+dependencies {
+  def camerax = '1.6.0'
+  implementation "androidx.camera:camera-core:${camerax}"
+  implementation "androidx.camera:camera-camera2:${camerax}"
+  implementation "androidx.camera:camera-lifecycle:${camerax}"
+  implementation "androidx.camera:camera-view:${camerax}"
+  implementation 'com.google.zxing:core:3.5.3'
+  testImplementation 'junit:junit:4.13.2'
+}

@@ -1,0 +1,19 @@
+// Copyright (C) 2024-2026 Swissmakers GmbH
+// Author: Michael André Reber
+// License: AGPL-3.0-or-later
+// https://github.com/getmatinee/matinee
+
+// Android build of the server-discovery Expo module, shared by the phone and the TV app
+
+apply plugin: 'expo-module-gradle-plugin'
+
+group = 'ch.matinee.discovery'
+version = '0.1.0'
+
+android {
+  namespace = 'ch.matinee.discovery'
+  defaultConfig {
+    versionCode = 1
+    versionName = '0.1.0'
+  }
+}

@@ -1,0 +1,21 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="media_browse_recent">Recenti</string>
+    <string name="media_browse_albums">Album</string>
+    <string name="media_browse_artists">Artisti</string>
+    <string name="media_browse_genres">Generi</string>
+    <string name="media_browse_playlists">Playlist</string>
+    <string name="media_browse_audiobooks">Audiolibri</string>
+    <string name="media_browse_favorites">Preferiti</string>
+    <string name="media_browse_group_continue">Continua ad ascoltare</string>
+    <string name="media_browse_group_recent">Riprodotti di recente</string>
+    <string name="media_browse_group_all">Tutti</string>
+    <string name="media_action_favorite">Preferito</string>
+    <string name="media_browse_error">Contenuti non disponibili. Verifica la connessione al server</string>
+    <string name="media_browse_reconnect">Accedi a Matinee sul telefono</string>
+    <string name="media_browse_library">Sfoglia la libreria</string>
+    <string name="media_browse_offline_group">Offline, download</string>
+    <string name="media_action_seek_back">Indietro di 10 secondi</string>
+    <string name="media_action_seek_forward">Avanti di 10 secondi</string>
+    <string name="media_channel_playback">Riproduzione</string>
+</resources>

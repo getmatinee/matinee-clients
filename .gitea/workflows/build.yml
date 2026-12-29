@@ -1,0 +1,142 @@
+# Copyright (C) 2024-2026 Swissmakers GmbH
+# Author: Michael André Reber
+# License: AGPL-3.0-or-later
+# https://github.com/getmatinee/matinee
+
+# Gitea CI that checks the apps and builds a signed release APK and AAB of the TV and the phone target
+
+name: build
+
+on:
+  push: {}
+  workflow_dispatch: {}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      MATINEE_WEB: .matinee-web
+      MATINEE_TRANSLATIONS: .matinee-translations
+    container:
+      image: docker.io/reactnativecommunity/react-native-android:v21.0
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Checkout shared web sources
+        uses: actions/checkout@v4
+        with:
+          repository: michael.reber/matinee-web
+          ref: v2.3.0
+          token: ${{ secrets.MATINEE_MAIN_REPO_TOKEN }}
+          path: .matinee-web
+
+      - name: Checkout translations
+        uses: actions/checkout@v4
+        with:
+          repository: michael.reber/matinee-translations
+          ref: v2.3.0
+          token: ${{ secrets.MATINEE_MAIN_REPO_TOKEN }}
+          path: .matinee-translations
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.21.0
+
+      - name: Cache npm
+        uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: matinee-clients-npm-${{ hashFiles('package-lock.json') }}
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm test
+
+  build:
+    needs: check
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: tv
+            app: matinee-tv
+            expo_tv: '1'
+            module_tests: ':codec-support:testDebugUnitTest :setup-server:testDebugUnitTest'
+          - target: phone
+            app: matinee-mobile
+            expo_tv: ''
+            module_tests: ':downloads:testDebugUnitTest :media-player:testDebugUnitTest :phone-system:testDebugUnitTest :qr-scanner:testDebugUnitTest'
+    container:
+      image: docker.io/reactnativecommunity/react-native-android:v21.0
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.21.0
+
+      - name: Cache gradle + npm
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            ~/.npm
+          key: matinee-clients-${{ matrix.target }}-${{ hashFiles('package-lock.json') }}
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Expo prebuild
+        env:
+          EXPO_TV: ${{ matrix.expo_tv }}
+          MATINEE_BUILD: ${{ vars.MATINEE_BUILD || '2' }}
+        run: CI=1 npx expo prebuild --platform android --no-install --clean
+
+      # The phone upload key is a separate secret, since Play accepts each app only with its own upload key
+      - name: Prepare signing keys
+        env:
+          KS_B64: ${{ matrix.target == 'tv' && secrets.MATINEE_UPLOAD_KEYSTORE_B64 || secrets.MATINEE_PHONE_UPLOAD_KEYSTORE_B64 }}
+          SIDELOAD_B64: ${{ matrix.target == 'phone' && secrets.MATINEE_SIDELOAD_KEYSTORE_B64 || '' }}
+          SIDELOAD_PASSWORD: ${{ matrix.target == 'phone' && secrets.MATINEE_SIDELOAD_STORE_PASSWORD || '' }}
+        run: |
+          umask 077
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > /tmp/upload.keystore
+          fi
+          if [ -n "$SIDELOAD_B64" ] && [ -n "$SIDELOAD_PASSWORD" ]; then
+            mkdir -p /tmp/sideload
+            echo "$SIDELOAD_B64" | base64 -d > /tmp/sideload/sideload.keystore
+            printf 'storePassword=%s\n' "$SIDELOAD_PASSWORD" > /tmp/sideload/sideload.properties
+          fi
+
+      - name: Module tests and release APK and AAB
+        env:
+          NODE_OPTIONS: --max-old-space-size=1024
+          MATINEE_UPLOAD_KEYSTORE_PASSWORD: ${{ matrix.target == 'tv' && secrets.MATINEE_UPLOAD_KEYSTORE_PASSWORD || secrets.MATINEE_PHONE_UPLOAD_KEYSTORE_PASSWORD }}
+          MATINEE_UPLOAD_KEY_ALIAS: ${{ matrix.target == 'tv' && secrets.MATINEE_UPLOAD_KEY_ALIAS || secrets.MATINEE_PHONE_UPLOAD_KEY_ALIAS }}
+          MATINEE_SIDELOAD_KEYSTORE: /tmp/sideload/sideload.keystore
+        run: |
+          [ -f /tmp/upload.keystore ] && export MATINEE_UPLOAD_KEYSTORE=/tmp/upload.keystore
+          cd android
+          ./gradlew ${{ matrix.module_tests }} assembleRelease bundleRelease --no-daemon --max-workers=2
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.app }}-apk
+          path: android/app/build/outputs/apk/release/app-release.apk
+
+      - name: Upload AAB artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.app }}-aab
+          path: android/app/build/outputs/bundle/release/app-release.aab

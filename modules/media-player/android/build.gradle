@@ -1,0 +1,40 @@
+// Copyright (C) 2024-2026 Swissmakers GmbH
+// Author: Michael André Reber
+// License: AGPL-3.0-or-later
+// https://github.com/getmatinee/matinee
+
+// Android build of the media-player Expo module, on the media3 release react-native-video resolves so the app links one copy
+
+apply plugin: 'expo-module-gradle-plugin'
+
+group = 'ch.matinee.mobile.media'
+version = '0.1.0'
+
+// The same lookup order as safeExtGet in react-native-video's build.gradle
+def media3Version = rootProject.ext.has('media3Version') ? rootProject.ext.get('media3Version')
+  : rootProject.ext.has('RNVideo_media3Version') ? rootProject.ext.get('RNVideo_media3Version')
+  : (findProject(':react-native-video')?.findProperty('RNVideo_media3Version') ?: '1.8.0')
+
+android {
+  namespace = 'ch.matinee.mobile.media'
+  testOptions {
+    unitTests.includeAndroidResources = true
+  }
+  // The TV app links every local module too, and only the phone build, marked by plugins/withPhoneServices.js, takes these services and permissions
+  if (findProperty('matineePhoneServices') != 'true') {
+    sourceSets.main.manifest.srcFile 'src/tv/AndroidManifest.xml'
+  }
+  defaultConfig {
+    versionCode = 1
+    versionName = '0.1.0'
+  }
+}
+
+dependencies {
+  api "androidx.media3:media3-exoplayer:$media3Version"
+  api "androidx.media3:media3-exoplayer-hls:$media3Version"
+  api "androidx.media3:media3-session:$media3Version"
+  testImplementation 'junit:junit:4.13.2'
+  testImplementation 'org.json:json:20240303'
+  testImplementation 'org.robolectric:robolectric:4.16.1'
+}

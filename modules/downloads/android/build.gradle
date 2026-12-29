@@ -1,0 +1,33 @@
+// Copyright (C) 2024-2026 Swissmakers GmbH
+// Author: Michael André Reber
+// License: AGPL-3.0-or-later
+// https://github.com/getmatinee/matinee
+
+// Android build of the downloads Expo module, which shares the media layer's session store and HTTP rules
+
+apply plugin: 'expo-module-gradle-plugin'
+
+group = 'ch.matinee.mobile.downloads'
+version = '0.1.0'
+
+android {
+  namespace = 'ch.matinee.mobile.downloads'
+  testOptions {
+    unitTests.includeAndroidResources = true
+  }
+  // The TV app links every local module too, and only the phone build, marked by plugins/withPhoneServices.js, takes these services and permissions
+  if (findProperty('matineePhoneServices') != 'true') {
+    sourceSets.main.manifest.srcFile 'src/tv/AndroidManifest.xml'
+  }
+  defaultConfig {
+    versionCode = 1
+    versionName = '0.1.0'
+  }
+}
+
+dependencies {
+  implementation project(':media-player')
+  testImplementation 'junit:junit:4.13.2'
+  testImplementation 'org.json:json:20240303'
+  testImplementation 'org.robolectric:robolectric:4.16.1'
+}

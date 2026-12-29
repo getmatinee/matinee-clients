@@ -1,0 +1,8 @@
+{
+  "name": "qr-scanner",
+  "version": "0.1.0",
+  "description": "Matinee phone qr-scanner module",
+  "license": "AGPL-3.0-or-later",
+  "main": "index.ts",
+  "private": true
+}

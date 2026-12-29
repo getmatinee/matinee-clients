@@ -1,0 +1,8 @@
+{
+  "name": "setup-server",
+  "version": "0.1.0",
+  "description": "Phone setup page served by the TV app on the home network",
+  "license": "AGPL-3.0-or-later",
+  "main": "index.ts",
+  "private": true
+}
