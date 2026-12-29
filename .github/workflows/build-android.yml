@@ -85,7 +85,7 @@ jobs:
             module_tests: ':codec-support:testDebugUnitTest :setup-server:testDebugUnitTest'
           - target: phone
             app: matinee-mobile
-            expo_tv: ''
+            expo_tv: '0'
             upload_key: MATINEE_PHONE_UPLOAD
             module_tests: ':downloads:testDebugUnitTest :media-player:testDebugUnitTest :phone-system:testDebugUnitTest :qr-scanner:testDebugUnitTest'
     container:
