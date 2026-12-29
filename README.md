@@ -381,7 +381,11 @@ On a Mac, `scripts/test-ios-modules.sh` runs the XCTest suites on an iPhone simu
 
 ### CI
 
-`.github/workflows/build-android.yml` runs on a push to `main`, on pull requests and by hand. It runs the type check and the tests, builds both Android apps and uploads `matinee-tv-apk` and `matinee-mobile-apk`, signed with the debug key. No workflow builds the Apple apps.
+`.github/workflows/build-android.yml` runs on pushes to `dev` and `main`, on pull requests, on `v*` tags and by hand. It runs the type check and the tests, builds both Android apps and uploads `matinee-tv-apk` and `matinee-mobile-apk`. Branch builds are signed with the debug key and only meant for testing.
+
+A `v*` tag must match the version in `package.json`. Its build signs each app with its own upload key and attaches both APKs and a `SHA256SUMS` file to the GitHub release. The keys come from the repository secrets `MATINEE_UPLOAD_KEYSTORE_B64`, `MATINEE_UPLOAD_KEYSTORE_PASSWORD` and `MATINEE_UPLOAD_KEY_ALIAS` for the TV app, and from the same names with `MATINEE_PHONE_UPLOAD_` for the phone app. A missing secret stops the build. No workflow uploads to a store or builds the Apple apps.
+
+An APK from the GitHub release and an installation from Google Play cannot update each other when Google Play signs the app with its own key. Uninstall one before you install the other.
 
 ## Support the project
 
