@@ -143,7 +143,7 @@ export default function MembershipSheet({
             }
           >
             <View style={styles.dialogInput}>
-              <FocusInput value={newName} onChangeText={setNewName} onSubmitEditing={() => void add()} hasTVPreferredFocus />
+              <FocusInput value={newName} onChangeText={setNewName} onSubmitEditing={() => void add()} hasTVPreferredFocus accessibilityLabel={newLabel} />
             </View>
             {createError !== '' && (
               <Txt variant="caption" color="error" style={styles.error}>

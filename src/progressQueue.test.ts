@@ -3,7 +3,7 @@
 // License: AGPL-3.0-or-later
 // https://github.com/getmatinee/matinee
 
-// Checks the TV adapter across connection changes with delayed storage and HTTP
+// Checks that waiting progress sits in the storage tvOS keeps, and the adapter across connection changes with delayed storage and HTTP
 
 import assert from 'node:assert/strict'
 import test from 'node:test'
@@ -14,9 +14,11 @@ let active: { baseUrl: string; userId: string; username: string; deviceToken: st
 let send: (...args: any[]) => Promise<unknown> = async () => ({})
 Object.assign(globalThis, {
   progressTestStorage: {
-    getItem: async (key: string) => storage.get(key) ?? null,
-    removeItem: async (key: string) => { storage.delete(key) },
-    setItem: async (key: string, value: string) => { storage.set(key, value) },
+    get: async (key: string) => storage.get(key) ?? null,
+    set: async (key: string, value: string | null) => {
+      if (value === null) storage.delete(key)
+      else storage.set(key, value)
+    },
   },
   progressTestAPI: {
     currentConnection: () => active,
@@ -26,7 +28,7 @@ Object.assign(globalThis, {
 const hooks = registerHooks({
   resolve(specifier, context, next) {
     if (context.parentURL?.endsWith('/progressQueue.ts')) {
-      if (specifier === '@react-native-async-storage/async-storage') {
+      if (specifier === './durableStorage') {
         return { url: 'data:text/javascript,export default globalThis.progressTestStorage', shortCircuit: true }
       }
       if (specifier === './api') {

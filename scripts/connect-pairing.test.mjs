@@ -323,6 +323,16 @@ test('a TV left in Kids mode asks for the parent PIN and signs in once it is rig
   assert.equal(lock.cancelled, 0)
 })
 
+test('closing the parent PIN hands the focus back to the sign-in button', async (t) => {
+  const root = await mount(t)
+  const lock = kidsLock()
+  connectAnswer = async () => lock.result
+  await act(async () => button(root, 'login.submit').props.onPress())
+  assert.ok(!button(root, 'login.submit').props.hasTVPreferredFocus)
+  await act(async () => one(root.container, 'Pin').props.onClose())
+  assert.equal(button(root, 'login.submit').props.hasTVPreferredFocus, true)
+})
+
 for (const leave of ['Back', 'a new server', 'a new user', 'leaving sign-in']) {
   test(`${leave} ends the login session behind the PIN step`, async (t) => {
     const root = await mount(t)

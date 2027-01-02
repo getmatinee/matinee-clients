@@ -20,22 +20,32 @@ struct RetryBudget {
 
     static let maxAttempts = 5
     static let minGapSeconds: TimeInterval = 5
+    static let clearedSeconds: Double = 5
 
     private var attempts = 0
     private var lastAttemptAt: Date?
+    private var failedFileId: String?
+    private var failedPosition: Double = 0
 
     mutating func reset() {
         attempts = 0
         lastAttemptAt = nil
     }
 
+    // Damaged songs play on for a moment at every retry, so only sound well past the failed spot refills the budget
+    mutating func played(fileId: String?, position: Double) {
+        if fileId != failedFileId || position >= failedPosition + RetryBudget.clearedSeconds { reset() }
+    }
+
     // nil once the budget is spent, and the counter clears itself on the way out so pressing play tries again
-    mutating func nextDelay(now: Date) -> TimeInterval? {
+    mutating func nextDelay(fileId: String?, position: Double, now: Date) -> TimeInterval? {
         if attempts >= RetryBudget.maxAttempts {
             reset()
             return nil
         }
         attempts += 1
+        failedFileId = fileId
+        failedPosition = position
         guard let last = lastAttemptAt else {
             lastAttemptAt = now
             return 0

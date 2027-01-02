@@ -11,7 +11,7 @@ import { apiResponseError } from '../../apiError'
 import durable from '../../durableStorage'
 import { readResponse, type HttpResponse } from '../../http'
 import { t } from '../../i18n'
-import { baseUrlCandidates, ipAddressMayHelp, versionVerdict, type VersionVerdict } from '../../serverCheck'
+import { findServer, ipAddressMayHelp, versionVerdict, type VersionVerdict } from '../../serverCheck'
 
 const PROBE_TIMEOUT_MS = 6000
 const LAST_SERVER_KEY = 'matinee.phone.lastServer'
@@ -32,19 +32,17 @@ const verdictMessages: Record<Exclude<VersionVerdict, 'ok'>, string> = {
 
 // The address rule and the level check are the ones connect applies to the same address
 export async function resolveServerAddress(input: string, signal?: AbortSignal): Promise<string> {
-  const candidates = input.trim() ? baseUrlCandidates(input) : []
-  for (const baseUrl of candidates) {
-    let response: HttpResponse
+  const found = input.trim() ? await findServer(input, async (baseUrl) => {
     try {
-      response = await readResponse(`${baseUrl}/api/version`, { signal }, PROBE_TIMEOUT_MS)
+      const response = await readResponse(`${baseUrl}/api/version`, { signal }, PROBE_TIMEOUT_MS)
+      return versionVerdict(response.ok, parse(response.body))
     } catch (error) {
       if (signal?.aborted) throw error
-      continue
+      return null
     }
-    const verdict = versionVerdict(response.ok, parse(response.body))
-    if (verdict === 'ok') return baseUrl
-    throw new Error(t(verdictMessages[verdict]))
-  }
+  }) : null
+  if (found?.verdict === 'ok') return found.baseUrl
+  if (found) throw new Error(t(verdictMessages[found.verdict]))
   throw new Error(t(ipAddressMayHelp(input, Platform.OS === 'ios') ? 'connect.useIpAddress' : 'connect.error'))
 }
 

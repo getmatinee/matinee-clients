@@ -86,6 +86,7 @@ public class MissingTracksTest {
                     case "getShuffleModeEnabled": return false;
                     case "getCurrentMediaItemIndex": return index;
                     case "getCurrentMediaItem": return items.get(index);
+                    case "getCurrentPosition": return 60_000L;
                     case "getMediaItemAt": return items.get((int) args[0]);
                     case "seekTo":
                         index = (int) args[0];
@@ -182,7 +183,8 @@ public class MissingTracksTest {
     public void aStreamThatIsGivenUpIsPaused() throws Exception {
         Deck deck = new Deck(0, "a", "b");
         Player.Listener events = events(deck);
-        ReflectionHelpers.setField(service, "recoverAttempts", 5);
+        for (int attempt = 0; attempt < RetryBudget.MAX_ATTEMPTS; attempt++) events.onPlayerError(failure(new IOException("connection reset")));
+        assertEquals("the retries are still waiting", List.of(), deck.calls);
         events.onPlayerError(failure(new IOException("connection reset")));
         assertEquals(List.of("pause"), deck.calls);
         deck.calls.clear();

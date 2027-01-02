@@ -27,6 +27,7 @@ test.mock.module('react-native', { exports: {
 mock('../src/components/FocusGuide.tsx', { default: 'Guide' })
 mock('../src/components/Txt.tsx', { default: 'Text' })
 mock('../src/theme.ts', { colors: {}, radius: {}, space: {}, focus: {} })
+mock('../src/i18n.ts', { t: (key) => key })
 mock('../src/hooks/useSeekKeys.ts', { useSeekKeys: ({ onPreview }) => ({
   reset() {}, beginHold: (direction) => { holdDirection = direction; onPreview(previewTime) },
 }) })
@@ -116,4 +117,15 @@ test('every chapter start after zero leaves a mark at its share of the bar, and 
   assert.ok(!texts().includes('The plan'), 'the name shows only while seeking')
   act(() => ref.current.beginHold('forward'))
   assert.ok(texts().includes('The plan'))
+})
+
+test('the bar tells the screen reader what it is and the time it stands at, the cursor first', (t) => {
+  const { root, ref } = mount(t, [])
+  const spoken = () => {
+    const { accessibilityLabel, accessibilityValue } = one(root.container, 'Pressable').props
+    return [accessibilityLabel, accessibilityValue?.text]
+  }
+  assert.deepEqual(spoken(), ['player.seek', '0:10 / 1:40'])
+  act(() => ref.current.beginHold('forward'))
+  assert.deepEqual(spoken(), ['player.seek', '0:42 / 1:40'])
 })

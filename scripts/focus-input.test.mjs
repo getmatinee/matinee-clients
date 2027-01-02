@@ -61,3 +61,14 @@ test('Apple TV draws the value, a star for each hidden character, and the placeh
   assert.equal(drawn(await mount(t, 'ios', { value: '', secureTextEntry: true, placeholder: 'PIN' })), 'PIN')
   assert.equal(drawn(await mount(t, 'ios', { value: '', placeholder: 'Search' })), 'Search')
 })
+
+test('the focused field carries its name and what was typed for the screen reader, and never a password', async (t) => {
+  for (const os of ['android', 'ios']) {
+    const named = one(await mount(t, os, { value: 'nas.local', accessibilityLabel: 'Server' }), 'Pressable').props
+    assert.deepEqual([named.accessibilityLabel, named.accessibilityValue], ['Server', { text: 'nas.local' }], os)
+    const search = one(await mount(t, os, { value: '', placeholder: 'Search' }), 'Pressable').props
+    assert.deepEqual([search.accessibilityLabel, search.accessibilityValue], ['Search', undefined], os)
+    const secret = one(await mount(t, os, { value: 'secret', accessibilityLabel: 'Password', secureTextEntry: true }), 'Pressable').props
+    assert.deepEqual([secret.accessibilityLabel, secret.accessibilityValue], ['Password', undefined], os)
+  }
+})

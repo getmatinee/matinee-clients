@@ -17,7 +17,8 @@ const mock = (name, exports) => test.mock.module(new URL(name, import.meta.url).
 test.mock.module('@expo/vector-icons/MaterialIcons', { exports: { default: 'Icon' } })
 mock('../src/connectivity.ts', { isServerOnline: () => true })
 const savedOffsets = []
-let starts, stops, seeks, preferences, reporting, pendingStart, pendingTracks, pendingNext, markers, exits
+let starts, stops, seeks, preferences, reporting, pendingStart, pendingTracks, pendingNext, markers, exits, damagedAt
+let sendKey = () => {}
 const tracks = (fileId) => ({
   audioTracks: [{ track_index: 1, language: 'eng', default_track: true }, { track_index: 2, language: 'ger' }],
   subtitleTracks: [
@@ -30,7 +31,7 @@ const tracks = (fileId) => ({
   subtitleOffsetMs: fileId === 'first' ? 1500 : 0,
 })
 const started = (fileId, options, id) => ({
-  sessionId: id, attemptId: options.previousAttemptId ?? id, url: `http://fixture/${fileId}/${id}`, hls: true, sourceHeight: 1080,
+  sessionId: id, damagedAtSeconds: damagedAt, attemptId: options.previousAttemptId ?? id, url: `http://fixture/${fileId}/${id}`, hls: true, sourceHeight: 1080,
   subtitles: [
     { index: 1, language: 'eng', title: 'English', forced: false, cueUri: `http://fixture/${id}/s1/track.vtt` },
     { index: 2, language: 'eng', title: 'English', forced: true, cueUri: `http://fixture/${id}/s2/track.vtt` },
@@ -43,7 +44,7 @@ globalThis.fetch = async (uri) => {
 }
 test.mock.module('react-native', { exports: {
   View: 'View', ActivityIndicator: 'Loading', Image: { prefetch: async () => {} },
-  StyleSheet: { create: (styles) => styles }, TVEventHandler: { addListener: () => ({ remove() {} }) },
+  StyleSheet: { create: (styles) => styles }, TVEventHandler: { addListener: (listener) => { sendKey = listener; return { remove() {} } } },
   useWindowDimensions: () => ({ width: 960, height: 540 }),
 } })
 test.mock.module('react-native-video', { exports: { default: ({ ref, ...props }) => {
@@ -80,8 +81,8 @@ mock('../src/usePlaybackReporting.ts', { usePlaybackReporting: (options) => {
   return { report() {} }
 } })
 mock('../src/trickplayPolling.ts', { pollTrickplay: () => () => {} })
-mock('../src/i18n.ts', { t: (key) => key, getLanguageTag: () => 'en-US', timeFormatOptions: () => ({}) })
-mock('../src/theme.ts', { colors: {}, gradients: {}, motion: {}, radius: {}, space: {} })
+mock('../src/i18n.ts', { t: (key, values) => (key === 'player.fileDamaged' ? `${key} ${values.time}` : key), getLanguageTag: () => 'en-US', timeFormatOptions: () => ({}) })
+mock('../src/theme.ts', { colors: {}, gradients: {}, motion: {}, radius: {}, space: { sm: 8, lg: 16 }, textStyles: { caption: { lineHeight: 20 } } })
 mock('../src/layout.ts', { pagePadding: 24, safeMarginY: 27 })
 mockMotion(test)
 mock('../src/hooks/useBackHandler.ts', { useBackHandler() {} })
@@ -95,7 +96,7 @@ for (const [component, host] of [['FocusButton', 'Button'], ['Txt', 'Text'], ['p
 const { default: PlayerScreen } = await import('../src/screens/PlayerScreen.tsx')
 
 async function mount(t, configure = () => {}) {
-  starts = []; stops = []; seeks = []; preferences = []; pendingStart = null; pendingTracks = null; pendingNext = null; markers = null; exits = 0
+  starts = []; stops = []; seeks = []; preferences = []; pendingStart = null; pendingTracks = null; pendingNext = null; markers = null; exits = 0; damagedAt = null
   configure()
   const root = createRoot()
   await act(async () => root.render(React.createElement(PlayerScreen, { mediaFileId: 'first', title: 'First', onExit() { exits++ } })))
@@ -406,4 +407,59 @@ test('a session that ran out during a pause says nothing about another device', 
   await act(async () => one(root.container, 'Transport').props.onPlayPause())
   await act(async () => reporting.pause())
   assert.equal(elsewhereNotice(root), '')
+})
+
+test('skipping the credits of the last episode stops at the scene behind them', async (t) => {
+  const skip = async (end) => {
+    const root = await mount(t, () => { pendingNext = async () => null; markers = { recap: null, intro: null, outro: { start: 60, end } } })
+    await loaded(root)
+    await act(async () => one(root.container, 'Video').props.onProgress({ currentTime: 65 }))
+    await act(async () => one(root.container, 'Skip').props.onPress())
+    return seeks.at(-1)
+  }
+  assert.equal(await skip(80), 80)
+  assert.equal(await skip(95), 100)
+})
+
+test('the subtitles make room for the small seek bar a jump shows', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const root = await mount(t)
+  await onText(root, 'sub-1')
+  await act(async () => t.mock.timers.tick(5000))
+  assert.equal(controlsShown(root), false)
+  const inset = () => one(root.container, 'Overlay').props.bottomInset
+  const resting = inset()
+  await act(async () => sendKey({ eventType: 'right', eventKeyAction: 1 }))
+  const bar = all(root.container, (node) => node.type === 'View' && node.props.style?.flexDirection === 'row' && node.props.style?.position === 'absolute')[0].props.style
+  assert.ok(resting < bar.bottom + 20, 'the cue would sit on the bar')
+  assert.ok(inset() > bar.bottom + 20, 'the cue stands above the line of times')
+  await act(async () => t.mock.timers.tick(5000))
+  assert.equal(inset(), resting)
+})
+
+test('a stream that fails at the damaged spot ends with the time the file reaches, not with another dozen attempts', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] })
+  const root = await mount(t)
+  await loaded(root)
+  damagedAt = 50
+  await act(async () => one(root.container, 'Video').props.onProgress({ currentTime: 49 }))
+  await act(async () => one(root.container, 'Video').props.onError())
+  await act(async () => t.mock.timers.tick(1000))
+  await act(async () => one(root.container, 'Video').props.onError())
+  await act(async () => t.mock.timers.tick(1000))
+  await act(async () => {})
+  assert.equal(starts.length, 2)
+  assert.ok(stops.includes(starts[1].stream.sessionId))
+  const shown = all(root.container, 'Text').map((node) => node.children.join(''))
+  assert.ok(shown.includes('player.fileDamaged 0:50'), shown.join(' | '))
+})
+
+test('storage that does not answer is asked again before the error page shows', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] })
+  const root = await mount(t, () => { pendingStart = () => Promise.reject(Object.assign(new Error('offline'), { code: 'player.storageOffline' })) })
+  assert.equal(all(root.container, { label: 'common.retry' }).length, 0)
+  pendingStart = null
+  await act(async () => t.mock.timers.tick(1000))
+  await act(async () => {})
+  assert.equal(all(root.container, 'Video').length, 1)
 })

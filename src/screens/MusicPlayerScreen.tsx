@@ -265,7 +265,13 @@ export default function MusicPlayerScreen({ onExit }: { onExit: () => void }) {
                 accessibilityLabel={t(shuffle ? 'player.shuffleAlbum' : 'player.shuffleOff')}
               />
             )}
-            <IconButton diameter={CONTROL} icon="skip-previous" onPress={music.previous} focusable={controlsFocusable} />
+            <IconButton
+              diameter={CONTROL}
+              icon="skip-previous"
+              onPress={music.previous}
+              focusable={controlsFocusable}
+              accessibilityLabel={t('player.previousTrack')}
+            />
             <IconButton
               key={controlsFocusable && !preferSeekBar ? 'playpause-focusable' : 'playpause-faded'}
               icon={paused ? 'play-arrow' : 'pause'}
@@ -276,7 +282,13 @@ export default function MusicPlayerScreen({ onExit }: { onExit: () => void }) {
               focusable={controlsFocusable}
               accessibilityLabel={paused ? t('common.play') : t('common.pause')}
             />
-            <IconButton diameter={CONTROL} icon="skip-next" onPress={music.next} focusable={controlsFocusable} />
+            <IconButton
+              diameter={CONTROL}
+              icon="skip-next"
+              onPress={music.next}
+              focusable={controlsFocusable}
+              accessibilityLabel={t('player.nextTrack')}
+            />
             {isMusic && (
               <>
                 <IconButton

@@ -103,7 +103,7 @@ function TransportBar({
           hasTVPreferredFocus={focusable && focusClaim === 'playPause'}
           onPress={onPlayPause}
           onFocus={onFocusAny}
-          accessibilityLabel={t('common.play')}
+          accessibilityLabel={paused ? t('common.play') : t('common.pause')}
         />
         <IconButton
           icon="forward-10"

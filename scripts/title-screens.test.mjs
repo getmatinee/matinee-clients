@@ -182,3 +182,37 @@ test('the cast of the title before never replaces the cast of the one on screen'
   await act(async () => earlier.resolve([{ person_id: 'old', name: 'Old' }]))
   assert.deepEqual(one(rail.root.container, 'People').props.cards.map((card) => card.key), ['new'])
 })
+
+test('a series without a playable episode gives the focus to its list button, and only once everything has answered', async (t) => {
+  const page = await mount(t, SeriesScreen)
+  await page.answer('states', [])
+  await page.answer('resume', null)
+  await page.answer('detail', { id: 'title', title: 'Title' })
+  await page.answer('seasons', seasons)
+  assert.deepEqual(claims, [], 'an episode can still turn up')
+  await page.answer('episodes', [{ id: 's1e1', title: 'Announced', episode_number: 1 }])
+  assert.deepEqual([...new Set(claims)], ['addToList.add'])
+  const empty = await mount(t, SeriesScreen)
+  await empty.answer('states', [])
+  await empty.answer('resume', null)
+  await empty.answer('seasons', [])
+  await empty.answer('detail', { id: 'title', title: 'Title' })
+  assert.deepEqual([...new Set(claims)], ['addToList.add'])
+})
+
+test('Play of another season leaves the focus where the viewer is', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const page = await mount(t, SeriesScreen)
+  await page.answer('states', [])
+  await page.answer('resume', null)
+  await page.answer('detail', { id: 'title', title: 'Title' })
+  await page.answer('seasons', seasons)
+  await page.answer('episodes', [])
+  await act(async () => t.mock.timers.tick(400))
+  claims = []
+  const pill = all(page.root.container, (node) => node.type === 'Pressable' && node.props.accessibilityState?.selected === false)[0]
+  await act(async () => pill.props.onPress())
+  await page.answer('episodes', [episode(2, 1)])
+  assert.ok(page.button('common.play') ?? all(page.root.container, 'Button').length > 1)
+  assert.deepEqual(claims, [])
+})

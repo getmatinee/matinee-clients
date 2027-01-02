@@ -9,6 +9,7 @@ import type { ComponentProps } from 'react'
 import { ActivityIndicator, Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native'
 import { palettes, hitSlop, radius, type Palette } from '../../theme'
 import { useColors } from '../../ThemeContext'
+import { CHROME_BUTTON } from '../../player/chromeLayout'
 import Icon, { type IconName } from '../Icon'
 import Txt from '../Txt'
 
@@ -45,7 +46,7 @@ export function ChromeButton({
   style?: StyleProp<ViewStyle>
 }) {
   const chrome = useChrome()
-  const box = big ? 72 : 44
+  const box = big ? 72 : CHROME_BUTTON
   return (
     <Pressable
       onPress={disabled ? undefined : onPress}

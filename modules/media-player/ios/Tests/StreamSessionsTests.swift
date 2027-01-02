@@ -47,21 +47,43 @@ final class StreamSessionsTests: XCTestCase {
 
     func testReopeningIsCappedAndNeverFasterThanFiveSeconds() {
         var budget = RetryBudget()
-        XCTAssertEqual(budget.nextDelay(now: now), 0)
-        XCTAssertEqual(budget.nextDelay(now: now), RetryBudget.minGapSeconds)
-        XCTAssertEqual(budget.nextDelay(now: now.addingTimeInterval(60)), 0)
-        XCTAssertNotNil(budget.nextDelay(now: now.addingTimeInterval(120)))
-        XCTAssertNotNil(budget.nextDelay(now: now.addingTimeInterval(180)))
-        XCTAssertNil(budget.nextDelay(now: now.addingTimeInterval(240)))
+        XCTAssertEqual(budget.nextDelay(fileId: "song", position: 60, now: now), 0)
+        XCTAssertEqual(budget.nextDelay(fileId: "song", position: 60, now: now), RetryBudget.minGapSeconds)
+        XCTAssertEqual(budget.nextDelay(fileId: "song", position: 60, now: now.addingTimeInterval(60)), 0)
+        XCTAssertNotNil(budget.nextDelay(fileId: "song", position: 60, now: now.addingTimeInterval(120)))
+        XCTAssertNotNil(budget.nextDelay(fileId: "song", position: 60, now: now.addingTimeInterval(180)))
+        XCTAssertNil(budget.nextDelay(fileId: "song", position: 60, now: now.addingTimeInterval(240)))
     }
 
     func testAGivenUpBudgetStartsOverSoPlayTriesAgain() {
         var budget = RetryBudget()
         for _ in 0..<RetryBudget.maxAttempts {
-            XCTAssertNotNil(budget.nextDelay(now: now.addingTimeInterval(600)))
+            XCTAssertNotNil(budget.nextDelay(fileId: "song", position: 60, now: now.addingTimeInterval(600)))
         }
-        XCTAssertNil(budget.nextDelay(now: now.addingTimeInterval(600)))
-        XCTAssertEqual(budget.nextDelay(now: now.addingTimeInterval(600)), 0)
+        XCTAssertNil(budget.nextDelay(fileId: "song", position: 60, now: now.addingTimeInterval(600)))
+        XCTAssertEqual(budget.nextDelay(fileId: "song", position: 60, now: now.addingTimeInterval(600)), 0)
+    }
+
+    func testASongThatPlaysForAMomentAtTheDamagedSpotIsGivenUp() {
+        var budget = RetryBudget()
+        for attempt in 0..<RetryBudget.maxAttempts {
+            XCTAssertNotNil(budget.nextDelay(fileId: "song", position: 60, now: now.addingTimeInterval(Double(attempt) * 60)))
+            budget.played(fileId: "song", position: 60)
+            budget.played(fileId: "song", position: 62)
+        }
+        XCTAssertNil(budget.nextDelay(fileId: "song", position: 60, now: now.addingTimeInterval(600)))
+    }
+
+    func testSoundWellPastTheSpotOrInAnotherSongRefillsTheBudget() {
+        var budget = RetryBudget()
+        for attempt in 0..<(3 * RetryBudget.maxAttempts) {
+            let position = 60 + Double(attempt) * 10
+            XCTAssertEqual(budget.nextDelay(fileId: "song", position: position, now: now), 0)
+            budget.played(fileId: "song", position: position + RetryBudget.clearedSeconds)
+        }
+        for _ in 0..<RetryBudget.maxAttempts { _ = budget.nextDelay(fileId: "song", position: 300, now: now) }
+        budget.played(fileId: "next", position: 1)
+        XCTAssertEqual(budget.nextDelay(fileId: "next", position: 1, now: now), 0)
     }
 }
 

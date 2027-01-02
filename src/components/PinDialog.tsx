@@ -72,6 +72,7 @@ export default function PinDialog({
           keyboardType="number-pad"
           hasTVPreferredFocus
           secureTextEntry
+          accessibilityLabel={t('tv.kidsPinTitle')}
           maxLength={PIN_MAX}
           style={styles.input}
           onSubmitEditing={() => submit(pin)}

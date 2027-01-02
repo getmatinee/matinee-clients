@@ -112,3 +112,10 @@ test('the playlist sheet stays with the song it was opened for when the next one
   await music.render({ track: { mediaFileId: 'next', title: 'Next', album: 'Album', mediaType: 'music' } })
   assert.equal(one(music.root.container, 'PlaylistMenu').props.mediaFileId, 'song')
 })
+
+test('every control of the music screen has a name for the screen reader', async (t) => {
+  const music = await mount(t)
+  const labels = all(music.root.container, 'IconButton').map((node) => node.props.accessibilityLabel)
+  assert.equal(labels.includes(undefined), false, labels.join())
+  assert.ok(labels.includes('player.previousTrack') && labels.includes('player.nextTrack'))
+})

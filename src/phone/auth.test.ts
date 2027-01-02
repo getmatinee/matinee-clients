@@ -59,6 +59,14 @@ test('a bare local host falls back to http only when https gives no answer at al
   assert.deepEqual(calls.map((call) => call.url), ['https://nas.local:8080/api/version', 'http://nas.local:8080/api/version'])
 })
 
+test('the page of a NAS on port 80 does not hide the server beside it on port 8080', async (t) => {
+  serve(t, {
+    'http://192.168.1.20/api/version': { status: 404, body: '<html>NAS</html>' },
+    'http://192.168.1.20:8080/api/version': { body: { api_version: 3 } },
+  })
+  assert.equal(await auth.resolveServerAddress('192.168.1.20'), 'http://192.168.1.20:8080')
+})
+
 test('an https answer that is no Matinee server stops the check instead of trying http', async (t) => {
   const calls = serve(t, {
     'https://nas.local/api/version': { status: 404, body: '<html>Not found</html>' },

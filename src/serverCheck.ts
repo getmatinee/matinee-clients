@@ -7,9 +7,10 @@
 
 const SUPPORTED_API_LEVEL = 3
 
-// Drops trailing slashes and /api. Port 3000 of the web interface becomes port 8080
+// Drops trailing slashes and /api and puts a bare IPv6 address in brackets. Port 3000 of the web interface becomes port 8080
 export function serverAddress(input: string): string {
   return input.trim().replace(/\/+$/, '').replace(/\/api$/, '')
+    .replace(/^(https?:\/\/)?([0-9a-f]*:[0-9a-f]*:[0-9a-f:.]*)(?=\/|$)/i, '$1[$2]')
     .replace(/^((?:https?:\/\/)?(?:\[[^\]]+\]|[^/:]+)):3000(?=\/|$)/i, '$1:8080')
 }
 
@@ -41,7 +42,9 @@ export function baseUrlCandidates(input: string): string[] {
   const url = serverAddress(input)
   if (/^https?:\/\//i.test(url)) return [url]
   const host = url.match(/^(\[[^\]]*\]|[^/:?#]+)/)?.[1] ?? ''
-  return isLocalHost(host) ? [`https://${url}`, `http://${url}`] : [`https://${url}`]
+  if (!isLocalHost(host)) return [`https://${url}`]
+  // Without a port or a path the server itself may be meant, which listens on port 8080
+  return url === host ? [`https://${url}`, `http://${url}`, `http://${url}:8080`] : [`https://${url}`, `http://${url}`]
 }
 
 // iOS allows http only for IP addresses, .local names and names without a dot
@@ -64,4 +67,23 @@ export function versionVerdict(ok: boolean, body: unknown): VersionVerdict {
   if (level < SUPPORTED_API_LEVEL) return 'incompatible'
   if (floor > SUPPORTED_API_LEVEL) return 'outdated'
   return 'ok'
+}
+
+// The probe answers null where nothing replied. The http addresses are asked at once, so a silent one costs no second wait
+export async function findServer(input: string, probe: (baseUrl: string) => Promise<VersionVerdict | null>): Promise<{ baseUrl: string; verdict: VersionVerdict } | null> {
+  const [secure, ...plain] = baseUrlCandidates(input)
+  const verdict = await probe(secure)
+  if (verdict || plain.length === 0) return verdict && { baseUrl: secure, verdict }
+  return new Promise((resolve, reject) => {
+    let open = plain.length
+    let found: { baseUrl: string; verdict: VersionVerdict } | null = null
+    for (const baseUrl of plain) {
+      probe(baseUrl).then((answer) => {
+        open--
+        // Matinee servers of another version say more than the page of another program
+        if (answer && (!found || answer === 'ok' || found.verdict === 'unreachable')) found = { baseUrl, verdict: answer }
+        if (answer === 'ok' || open === 0) resolve(found)
+      }, reject)
+    }
+  })
 }

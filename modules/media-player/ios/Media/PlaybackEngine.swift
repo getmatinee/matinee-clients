@@ -487,14 +487,14 @@ final class PlaybackEngine: NSObject {
         guard !expired else { return }
         let generation = loadToken
         let position = queue.index
-        guard let delay = retry.nextDelay(now: Date()) else {
+        let resumeAt = lastPositionSeconds
+        guard let delay = retry.nextDelay(fileId: queue.track(at: position)?.mediaFileId, position: resumeAt, now: Date()) else {
             giveUp(["kind": "stream"])
             return
         }
         if let track = queue.track(at: position) {
             sources.renew(track.mediaFileId)
         }
-        let resumeAt = lastPositionSeconds
         DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
             guard let self = self, !self.expired, self.loadToken == generation, self.queue.index == position else { return }
             self.load(position: position, startTime: resumeAt)
@@ -654,9 +654,9 @@ final class PlaybackEngine: NSObject {
     private func tick() {
         guard isPlaying, !opening, !expired, let item = player.currentItem,
               sourceTracks[ObjectIdentifier(item)]?.mediaFileId == queue.current?.mediaFileId else { return }
-        retry.reset()
         missing = []
         remember()
+        retry.played(fileId: queue.current?.mediaFileId, position: lastPositionSeconds)
         progress.save(track: lastTrack, positionSeconds: lastPositionSeconds, paused: false, stopped: false, force: false)
         refreshNowPlaying()
         emitState(nil)

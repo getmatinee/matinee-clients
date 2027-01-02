@@ -11,6 +11,7 @@ import FocusGuide from '../FocusGuide'
 import { colors, radius, space } from '../../theme'
 import { dp } from '../../scale'
 import { formatDuration } from '../../format'
+import { t } from '../../i18n'
 import { useFocusState } from '../../hooks/useFocusState'
 import { useSeekKeys } from '../../hooks/useSeekKeys'
 import type { SeekDirection } from '../../playerSeek'
@@ -140,6 +141,8 @@ const SeekBar = forwardRef<
           if (ghostRef.current != null) clearGhost()
         }}
         focusable={focusable}
+        accessibilityLabel={t('player.seek')}
+        accessibilityValue={{ text: `${formatDuration(ghost ?? position)} / ${formatDuration(duration)}` }}
         style={styles.row}
       >
         <Txt tabular color={focused ? 'text' : 'textMuted'} style={styles.time}>

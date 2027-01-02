@@ -7,7 +7,8 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { startStream, stopStream } from './api'
-
+import { formatDuration } from './format'
+import { t } from './i18n'
 import { createPlaybackRecovery } from './playbackRecovery'
 
 type StartedStream = Awaited<ReturnType<typeof startStream>>
@@ -49,6 +50,8 @@ export function usePlaybackRecovery({
       start: (fileId, forceHls) => callbacksRef.current.start(fileId, forceHls),
       attach: (started, fileId) => callbacksRef.current.attach(started, fileId),
       release: (started) => stopStream(started.sessionId),
+      damagedAt: (started) => started.damagedAtSeconds,
+      damagedError: (seconds) => Object.assign(new Error(t('player.fileDamaged', { time: formatDuration(seconds) })), { code: 'player.fileDamaged' }),
       resumeAt: (position) => { resumeRef.current = position },
       setBuffering: (value) => callbacksRef.current.setBuffering(value),
       onGiveUp: (error) => callbacksRef.current.onGiveUp(error),

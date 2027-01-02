@@ -55,7 +55,7 @@ import { resumePosition, saveIntervalFor } from '../playbackProgress'
 import { buildPartTimeline, type MediaPart } from '../partTimeline'
 import { fromTimeline, partAfter, toTimeline } from '../partPlayback'
 import { mediaParts } from '../mediaFiles'
-import { activeSkipPrompt, type PlaybackMarkers } from '../skipPrompt'
+import { activeSkipPrompt, creditsSkipTarget, type PlaybackMarkers } from '../skipPrompt'
 import {
   advanceTarget,
   pausedAfter,
@@ -66,11 +66,12 @@ import {
 } from '../playerSeek'
 import { isServerOnline } from '../connectivity'
 import { giveUpKey, PICTURE_DUE_SECONDS, secondsHeard, waitingKey } from '../phone/player/startText'
+import { retriedRefusal } from '../playbackRecovery'
 import { usePlaybackRecovery } from '../usePlaybackRecovery'
 import { usePlaybackReporting } from '../usePlaybackReporting'
 import { formatEpisodeSubtitle, formatEpisodeTitle } from '../episodeTitle'
 import { playerHeading } from '../playerHeading'
-import { colors, gradients, motion, radius, space } from '../theme'
+import { colors, gradients, motion, radius, space, textStyles } from '../theme'
 import { useBackHandler } from '../hooks/useBackHandler'
 import { useRemoteEvents } from '../hooks/useRemoteEvents'
 import { useScrubFocus } from '../hooks/useScrubFocus'
@@ -93,6 +94,8 @@ import { dp } from '../scale'
 
 const CONTROLS_TIMEOUT = 4000
 const MINI_FLASH_TIMEOUT = 1500
+const MINI_BAR_BOTTOM = dp(34)
+const MINI_BAR_HEIGHT = textStyles.caption.lineHeight
 const HLS_BUFFER_CONFIG = {
   minBufferMs: 36000,
   maxBufferMs: 36000,
@@ -764,7 +767,7 @@ export default function PlayerScreen({
         controlsRaisedRef.current = false
       } catch (err: any) {
         if (!isCurrent()) return
-        if (err?.code === 'player.serverBusy') {
+        if (retriedRefusal(err)) {
           scheduleRecovery()
           return
         }
@@ -888,7 +891,7 @@ export default function PlayerScreen({
     }
     if (markers?.outro) {
       if (nextEpisode) playNextNow()
-      else videoRef.current?.seek(duration)
+      else videoRef.current?.seek(creditsSkipTarget(markers.outro, duration))
     }
   }, [skipPrompt, markers, current.fileId, nextEpisode, playNextNow, duration])
 
@@ -1236,7 +1239,7 @@ export default function PlayerScreen({
           offsetMs={subtitleOffsetMs}
           look={cueStyle}
           topInset={controlsVisible ? dp(96) : safeMarginY}
-          bottomInset={controlsVisible ? controlsHeight : safeMarginY + space.lg}
+          bottomInset={controlsVisible ? controlsHeight : miniFlash ? MINI_BAR_BOTTOM + MINI_BAR_HEIGHT + space.sm : safeMarginY + space.lg}
           sideInset={pagePadding}
         />
       )}
@@ -1378,7 +1381,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: pagePadding,
     right: pagePadding,
-    bottom: dp(34),
+    bottom: MINI_BAR_BOTTOM,
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.lg,

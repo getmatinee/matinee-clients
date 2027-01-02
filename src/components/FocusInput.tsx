@@ -17,10 +17,16 @@ export default function FocusInput(props: FocusInputProps) {
   return Platform.OS === 'ios' ? <KeyboardInput {...props} /> : <EditInput {...props} />
 }
 
+// The wrapper holds the focus, so a screen reader finds the name and the text there. Passwords stay unspoken
+function spoken({ value, placeholder, secureTextEntry, accessibilityLabel }: FocusInputProps) {
+  return { accessibilityLabel: accessibilityLabel ?? placeholder, accessibilityValue: value && !secureTextEntry ? { text: value } : undefined }
+}
+
 function EditInput({ value, onChangeText, hasTVPreferredFocus, ...inputProps }: FocusInputProps) {
   const ref = useRef<TextInputInstance>(null)
   return (
     <FocusPressable
+      {...spoken({ value, ...inputProps })}
       focusable
       hasTVPreferredFocus={hasTVPreferredFocus}
       onPress={() => ref.current?.focus()}
@@ -44,7 +50,13 @@ function KeyboardInput({ value, hasTVPreferredFocus, style, placeholder, secureT
   const [typing, setTyping] = useState(false)
   const shown = secureTextEntry ? '*'.repeat(value?.length ?? 0) : value
   return (
-    <FocusPressable focusable hasTVPreferredFocus={hasTVPreferredFocus} onPress={() => setTyping(true)} style={styles.wrap}>
+    <FocusPressable
+      {...spoken({ value, placeholder, secureTextEntry, ...inputProps })}
+      focusable
+      hasTVPreferredFocus={hasTVPreferredFocus}
+      onPress={() => setTyping(true)}
+      style={styles.wrap}
+    >
       <Txt numberOfLines={1} ellipsizeMode="head" style={[styles.inner, style, !shown && styles.placeholder]}>
         {shown || placeholder || ' '}
       </Txt>

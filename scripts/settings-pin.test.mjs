@@ -377,3 +377,23 @@ test('no row repeats the name of its page', async (t) => {
     }
   }
 })
+
+test('a cancelled PIN dialog hands the focus back to the row that opened it, for a moment only', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const { root } = await mount(t)
+  await act(async () => t.mock.timers.tick(400))
+  const row = () => button(root.container, 'kids.exitMode').props.hasTVPreferredFocus
+  assert.ok(!row())
+  await openPin(root)
+  assert.ok(!row())
+  await act(async () => button(dialog(root), 'common.cancel').props.onPress())
+  assert.equal(row(), true)
+  await act(async () => t.mock.timers.tick(400))
+  assert.ok(!row())
+})
+
+test('the PIN field has a name for the screen reader', async (t) => {
+  const { root } = await mount(t)
+  await openPin(root)
+  assert.equal(inputWrapper(root).props.accessibilityLabel, 'tv.kidsPinTitle')
+})

@@ -26,7 +26,7 @@ import { parseMediaFileTracks, subtitleOffsetOf } from './mediaFileTracks'
 import { t } from './i18n'
 import { languageName } from './trackLanguage'
 import { readResponse as readHttpResponse, type HttpResponse } from './http'
-import { baseUrlCandidates, versionVerdict } from './serverCheck'
+import { findServer, versionVerdict } from './serverCheck'
 import { clearScreenCaches } from './screenCache'
 import { artworkWidth } from './layout'
 import { dp } from './scale'
@@ -371,19 +371,17 @@ const versionMessages = { unreachable: 'connect.error', incompatible: 'connect.i
 
 // Turns a proxy error page or a host that is no Matinee server into a readable message instead of a parse error
 export async function resolveServer(input: string, signal?: AbortSignal): Promise<string> {
-  for (const baseUrl of baseUrlCandidates(input)) {
-    let response: HttpResponse
+  const found = await findServer(input, async (baseUrl) => {
     try {
-      response = await readResponse(`${baseUrl}/api/version`, { signal })
+      const response = await readResponse(`${baseUrl}/api/version`, { signal })
+      return versionVerdict(response.ok, responseBody(response))
     } catch (error) {
       if (signal?.aborted) throw error
-      continue
+      return null
     }
-    const verdict = versionVerdict(response.ok, responseBody(response))
-    if (verdict !== 'ok') throw new Error(t(versionMessages[verdict]))
-    return baseUrl
-  }
-  throw new Error(t('connect.error'))
+  })
+  if (found?.verdict === 'ok') return found.baseUrl
+  throw new Error(t(versionMessages[found?.verdict ?? 'unreachable']))
 }
 
 function responseBody(response: HttpResponse): any {
@@ -860,6 +858,7 @@ export async function startStream(
   attemptId?: string
   chapters: Chapter[]
   subtitleOffsetMs: number
+  damagedAtSeconds: number | null
 }> {
   const data = await request<{
     session_id?: string
@@ -870,6 +869,7 @@ export async function startStream(
     subtitles?: { index?: number; language?: string; title?: string; forced?: boolean; url: string; vtt_url?: string }[]
     chapters?: unknown
     subtitle_offset_ms?: unknown
+    damaged_at_seconds?: unknown
   }>('/stream/sessions', {
     method: 'POST',
     timeoutMs: 60_000,
@@ -903,6 +903,7 @@ export async function startStream(
     attemptId: data.attempt_id || undefined,
     chapters: parseChapters(data.chapters),
     subtitleOffsetMs: subtitleOffsetOf(data.subtitle_offset_ms),
+    damagedAtSeconds: typeof data.damaged_at_seconds === 'number' ? data.damaged_at_seconds : null,
   }
 }
 

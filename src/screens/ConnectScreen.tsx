@@ -86,6 +86,7 @@ export default function ConnectScreen({
   }, [only, adding])
   const shownNotice = notice && error === '' ? notice : ''
   const [focusUser, pulseUser] = useFocusPulse()
+  const [focusSubmit, pulseSubmit] = useFocusPulse()
   const requestRef = useRef<AbortController | null>(null)
   const kidsUnlockRef = useRef<KidsModeUnlock | null>(null)
   const callbacksRef = useRef({ onConnected, onEnter, onAdded: adding?.onAdded })
@@ -354,7 +355,7 @@ export default function ConnectScreen({
               {asksAddress && (
                 <View>
                   {label('common.server')}
-                  <FocusInput value={serverUrl} onChangeText={typeServer} autoCapitalize="none" autoCorrect={false} keyboardType="url" hasTVPreferredFocus={!adding} />
+                  <FocusInput value={serverUrl} onChangeText={typeServer} autoCapitalize="none" autoCorrect={false} keyboardType="url" hasTVPreferredFocus={!adding} accessibilityLabel={t('common.server')} />
                 </View>
               )}
               <View>
@@ -364,27 +365,28 @@ export default function ConnectScreen({
                   onChangeText={(value) => changeAccount(() => setUsername(value))}
                   autoCapitalize="none"
                   autoCorrect={false}
+                  accessibilityLabel={t('login.identifier')}
                   hasTVPreferredFocus={focusUser || adding != null || (!asksAddress && serverUrl !== '' && !touched)}
                 />
               </View>
               <View>
                 {label('common.password')}
-                <FocusInput value={password} onChangeText={(value) => { setTouched(true); setPassword(value) }} secureTextEntry />
+                <FocusInput value={password} onChangeText={(value) => { setTouched(true); setPassword(value) }} secureTextEntry accessibilityLabel={t('common.password')} />
               </View>
               {needsTotp && (
                 <View>
                   {label('login.authCode')}
-                  <FocusInput value={totpCode} onChangeText={setTotpCode} keyboardType="number-pad" />
+                  <FocusInput value={totpCode} onChangeText={setTotpCode} keyboardType="number-pad" accessibilityLabel={t('login.authCode')} />
                 </View>
               )}
               {error !== '' ? <Txt variant="caption" color="error">{error}</Txt> : null}
-              <FocusButton label={busy ? t('tv.connectConnecting') : t('login.submit')} onPress={submit} primary block disabled={busy} style={styles.submit} />
+              <FocusButton label={busy ? t('tv.connectConnecting') : t('login.submit')} onPress={submit} primary block disabled={busy} hasTVPreferredFocus={focusSubmit} style={styles.submit} />
             </View>
           </FocusGuide>
         </ScrollView>
       </Fade>
       {kidsUnlock && (
-        <PinDialog message={t('tv.kidsModeOn')} busy={busy} error={pinError} onSubmit={(pin) => void submitKidsPin(pin)} onClose={closeKidsUnlock} />
+        <PinDialog message={t('tv.kidsModeOn')} busy={busy} error={pinError} onSubmit={(pin) => void submitKidsPin(pin)} onClose={() => { closeKidsUnlock(); pulseSubmit() }} />
       )}
     </View>
   )

@@ -8,7 +8,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { apiResponseError } from './apiError.ts'
-import { createPlaybackRecovery } from './playbackRecovery.ts'
+import { createPlaybackRecovery, retriedRefusal } from './playbackRecovery.ts'
 
 const settle = async () => { for (let i = 0; i < 6; i++) await Promise.resolve() }
 function fixture(start: () => Promise<string> = async () => 'replacement') {
@@ -24,6 +24,8 @@ function fixture(start: () => Promise<string> = async () => 'replacement') {
     start: (_file, forceHls) => { starts++; fallbacks.push(forceHls); return start() },
     attach: (stream: string) => attached.push(stream),
     release: (stream: string) => released.push(stream),
+    damagedAt: () => null,
+    damagedError: () => null,
     resumeAt: (position) => { state.position = position },
     setBuffering: (value) => { state.buffering = value },
     onGiveUp: (error) => errors.push(error),
@@ -150,6 +152,8 @@ test('a session that stays gone is retried a bounded number of times, and Retry 
     start: () => offline(),
     attach: () => {},
     release: () => {},
+    damagedAt: () => null,
+    damagedError: () => null,
     resumeAt: (position) => { resumed.push(position) },
     setBuffering: (value) => { f.state.buffering = value },
     onGiveUp: (error) => f.errors.push(error),
@@ -344,4 +348,55 @@ test('sustained playback restores the first retry for a later interruption', (t)
   f.recovery.scheduleRecovery()
   t.mock.timers.tick(500)
   assert.equal(f.reloads(), 2)
+})
+
+const text = (key: string) => key
+
+test('a retry inside a damaged part gives up at once and names where the file ends, while playing before it goes on', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] })
+  const damaged = Object.assign(new Error('damaged'), { code: 'player.fileDamaged' })
+  for (const [position, givesUp] of [[109, false], [110, true], [120, true], [300, true]] as const) {
+    const f = fixture()
+    f.state.position = position
+    const named: number[] = []
+    const recovery = createPlaybackRecovery<string>({
+      state: () => f.state, start: async () => 'replacement',
+      attach: (stream) => f.attached.push(stream), release: (stream) => f.released.push(stream),
+      resumeAt: () => {}, setBuffering: (value) => { f.state.buffering = value },
+      onGiveUp: (error) => f.errors.push(error), reload: () => {},
+      damagedAt: () => 120, damagedError: (seconds) => { named.push(seconds); return damaged },
+    })
+    recovery.restartFromError()
+    await settle()
+    t.mock.timers.tick(60_000)
+    await settle()
+    assert.deepEqual(f.errors, givesUp ? [damaged] : [], `at ${position}`)
+    assert.deepEqual(named, givesUp ? [120] : [])
+    assert.deepEqual(givesUp ? f.released : f.attached, ['replacement'], `at ${position}`)
+    assert.equal(f.state.buffering, !givesUp)
+  }
+})
+
+test('a full disk and a damaged file are final, and storage that does not answer is retried until its own reason is shown', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] })
+  for (const [status, code, final] of [[507, 'player.storageFull', true], [422, 'player.fileDamaged', true], [503, 'player.storageOffline', false]] as const) {
+    const error = apiResponseError(status, { error: 'refused', code }, text)
+    const f = fixture(async () => { throw error })
+    f.state.attached = false
+    f.recovery.restartFromError()
+    await settle()
+    assert.deepEqual(f.errors, final ? [error] : [], code)
+    for (let i = 0; i < 100 && f.errors.length === 0; i++) {
+      t.mock.timers.tick(1000)
+      await settle()
+    }
+    assert.deepEqual(f.errors, [error], code)
+    assert.equal(f.starts() > 1, !final, code)
+  }
+})
+
+test('a refusal that a later attempt can clear starts the retries instead of the error page', () => {
+  const codes = { 'player.serverBusy': true, 'player.storageOffline': true, 'player.storageFull': false, 'player.fileDamaged': false, 'detailCommon.fileMissing': false }
+  for (const [code, retried] of Object.entries(codes)) assert.equal(retriedRefusal(Object.assign(new Error(code), { code })), retried, code)
+  assert.equal(retriedRefusal(new Error('offline')), false)
 })

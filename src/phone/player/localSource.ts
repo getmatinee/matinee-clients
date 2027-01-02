@@ -24,6 +24,7 @@ export interface LocalStream {
   durationSeconds?: number
   chapters: Chapter[]
   subtitleOffsetMs: number
+  damagedAtSeconds: null
 }
 
 // The catalog stores paths under the data root and hands out the file's uri only, so a subtitle beside it takes the same root
@@ -64,6 +65,7 @@ export function localStream(file: DownloadedFile, uri: string): LocalStream {
     durationSeconds: file.durationSeconds,
     chapters: saved.chapters,
     subtitleOffsetMs: saved.subtitleOffsetMs,
+    damagedAtSeconds: null,
   }
 }
 

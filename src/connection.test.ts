@@ -155,7 +155,7 @@ test('playback sends the selected bitmap and retains forced rendition metadata',
       subtitle_tracks: [{ track_index: 3, language: 'ger', burn_in: true, playable: true, forced_track: true }],
     })
     requests.push(JSON.parse(String(options?.body)))
-    return Response.json({ session_id: 'session', format: 'hls', url: '/master.m3u8',
+    return Response.json({ session_id: 'session', format: 'hls', url: '/master.m3u8', damaged_at_seconds: requests.length === 1 ? 3120.5 : undefined,
       subtitles: [{ index: 2, language: 'eng', title: 'Signs', forced: true, url: '/s2.m3u8' }] })
   })
   try {
@@ -166,7 +166,8 @@ test('playback sends the selected bitmap and retains forced rendition metadata',
     assert.deepEqual(requests[0], { media_file_id: 'file', quality: '720p', audio_track_index: 2, switches_audio: true, subtitle_track_index: 3 })
     assert.equal(stream.subtitles[0].forced, true)
     assert.equal(stream.subtitles[0].index, 2)
-    await f.api.startStream('file', { quality: 'original' })
+    assert.equal(stream.damagedAtSeconds, 3120.5)
+    assert.equal((await f.api.startStream('file', { quality: 'original' })).damagedAtSeconds, null)
     assert.equal('subtitle_track_index' in requests[1], false)
     assert.equal('audio_track_index' in requests[1], false)
     assert.equal('previous_attempt_id' in requests[1], false)
@@ -269,7 +270,7 @@ test('a bare local host falls back to http when https reaches nothing, a public 
     assert.deepEqual(tried, ['https://media.example/api/version'])
     tried.length = 0
     await assert.rejects(f.api.connect('tv.local', 'viewer', 'secret'), { message: 'connect.error' })
-    assert.deepEqual(tried, ['https://tv.local/api/version', 'http://tv.local/api/version'])
+    assert.deepEqual(tried, ['https://tv.local/api/version', 'http://tv.local/api/version', 'http://tv.local:8080/api/version'])
   } finally { f.restore() }
 })
 

@@ -49,6 +49,7 @@ import { onServerRecovered } from '../../connectivity'
 import { downloadedNeighbour } from '../../offline/deviceStates'
 import type { SeriesDetail } from '../api/video'
 import { cachedSubtitleAppearance, rememberSubtitleAppearance } from '../player/subtitleLook'
+import { topChromeHeight } from '../player/chromeLayout'
 import { playerChapters } from '../player/playerChapters'
 import { forgetOffset, keepOffset, pendingOffset } from '../player/subtitleOffsets'
 import { cueSourceFor, readCueText } from '../player/subtitleSource'
@@ -57,7 +58,7 @@ import { buildPartTimeline, type MediaPart } from '../../partTimeline'
 import { resumePosition, saveIntervalFor } from '../../playbackProgress'
 import { getQueuedProgress } from '../../progressQueue'
 import { clampToDuration } from '../../playerSeek'
-import { activeSkipPrompt, type PlaybackMarkers } from '../../skipPrompt'
+import { activeSkipPrompt, creditsSkipTarget, type PlaybackMarkers } from '../../skipPrompt'
 import {
   buildAudioOptions,
   buildSubtitleOptions,
@@ -72,6 +73,7 @@ import { trickplayPreview, type TrickplayManifest } from '../../trickplay'
 import { pictureQuality } from '../../qualityRungs'
 import { pollTrickplay } from '../../trickplayPolling'
 import { trickplaySource } from '../../trickplaySource'
+import { retriedRefusal } from '../../playbackRecovery'
 import { usePlaybackRecovery } from '../../usePlaybackRecovery'
 import type { RootScreenProps } from '../navigation'
 import { leaveForPage } from '../navigationRef'
@@ -645,7 +647,7 @@ export default function PlayerScreen({ route, navigation }: RootScreenProps<'Pla
       showControls()
     } catch (err) {
       if (!isCurrent()) return
-      if ((err as { code?: string })?.code === 'player.serverBusy') {
+      if (retriedRefusal(err)) {
         scheduleRecovery()
         return
       }
@@ -840,7 +842,7 @@ export default function PlayerScreen({ route, navigation }: RootScreenProps<'Pla
     }
     if (markers?.outro) {
       if (nextEpisode) playNextNow()
-      else videoRef.current?.seek(duration)
+      else videoRef.current?.seek(creditsSkipTarget(markers.outro, duration))
     }
   }, [skipPrompt, markers, current.fileId, nextEpisode, playNextNow, duration])
 
@@ -1090,7 +1092,7 @@ export default function PlayerScreen({ route, navigation }: RootScreenProps<'Pla
         offsetMs={subtitleOffsetMs}
         look={cueLook(appearance, normalCueSize(surfaceWidth, surfaceHeight))}
         bottomInset={showChrome ? insets.bottom + 132 : insets.bottom + Math.round(surfaceHeight * 0.06)}
-        topInset={insets.top + (showChrome ? 72 : space.lg)}
+        topInset={insets.top + (showChrome ? topChromeHeight(portrait) : 0) + space.lg}
       />
 
       <Pressable

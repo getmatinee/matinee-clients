@@ -7,7 +7,7 @@
 
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { activeSkipPrompt } from './skipPrompt.ts'
+import { activeSkipPrompt, creditsSkipTarget } from './skipPrompt.ts'
 
 const markers = {
   recap: { start: 0, end: 45 },
@@ -45,4 +45,13 @@ test('nothing is offered before the duration is known', () => {
 test('no markers means no prompt', () => {
   assert.equal(activeSkipPrompt(null, 10, 1200), null)
   assert.equal(activeSkipPrompt({ recap: null, intro: null, outro: null }, 10, 1200), null)
+})
+
+test('skipping the credits stops at a scene behind them, and a few last seconds go with them', () => {
+  const cases: [number, number, number][] = [
+    [1150, 1200, 1150], [1189, 1200, 1189], [1190, 1200, 1200], [1200, 1200, 1200], [1210, 1200, 1200],
+  ]
+  for (const [end, duration, target] of cases) {
+    assert.equal(creditsSkipTarget({ start: 1100, end }, duration), target, `credits end at ${end} of ${duration}`)
+  }
 })

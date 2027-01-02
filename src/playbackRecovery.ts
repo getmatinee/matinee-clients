@@ -11,8 +11,13 @@ const TERMINAL_CODES = new Set([
   'player.streamLimitReached',
   'player.fileUnreadable',
   'player.transcodeFailed',
+  'player.fileDamaged',
+  'player.storageFull',
   'detailCommon.fileMissing',
 ])
+
+// Refusals of a first start that pass by themselves, so the retries begin instead of the error page
+const PASSING_CODES = new Set(['player.serverBusy', 'player.storageOffline'])
 
 // The server answers a waiting segment within 40 s, so a first picture gets longer than that before the stream counts as stuck
 const FIRST_PICTURE_MS = 45_000
@@ -22,12 +27,20 @@ const SLOW_MS = 10_000
 const MAX_RETRIES = 12
 // Titles that never showed a picture rarely start on a later attempt
 const MAX_START_RETRIES = 5
+// Conversions stop a few seconds before the spot where the file breaks off
+const DAMAGE_MARGIN_S = 10
+
+export function retriedRefusal(error: unknown): boolean {
+  return PASSING_CODES.has((error as { code?: string })?.code ?? '')
+}
 
 export function createPlaybackRecovery<Stream>(options: {
   state: () => { fileId: string; position: number; paused: boolean; buffering: boolean; attached: boolean }
   start: (fileId: string, forceHls: boolean) => Promise<Stream>
   attach: (stream: Stream, fileId: string) => void
   release: (stream: Stream) => void
+  damagedAt: (stream: Stream) => number | null
+  damagedError: (seconds: number) => unknown
   resumeAt: (position: number) => void
   setBuffering: (buffering: boolean) => void
   onGiveUp: (error?: unknown) => void
@@ -78,6 +91,12 @@ export function createPlaybackRecovery<Stream>(options: {
     options.start(fileId, retries > 1).then((stream) => {
       if (attempt !== generation || stopped || options.state().fileId !== fileId) {
         options.release(stream)
+        return
+      }
+      const damagedAt = options.damagedAt(stream)
+      if (damagedAt != null && options.state().position >= damagedAt - DAMAGE_MARGIN_S) {
+        options.release(stream)
+        giveUp(options.damagedError(damagedAt))
         return
       }
       restarting = false

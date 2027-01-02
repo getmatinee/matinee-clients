@@ -71,6 +71,7 @@ export default function SettingsScreen({
   const [page, setPage] = useState<PageId>('account')
   const [choosing, setChoosing] = useState<ChoiceId | null>(null)
   const [choiceRefocus, pulseChoiceFocus] = useFocusPulse()
+  const [kidsRefocus, pulseKidsFocus] = useFocusPulse()
   const chosenRef = useRef<ChoiceId>('language')
   const [pinError, setPinError] = useState('')
   const [kidsBusy, setKidsBusy] = useState(false)
@@ -178,6 +179,7 @@ export default function SettingsScreen({
   const closePin = () => {
     setPinOpen(false)
     setPinError('')
+    pulseKidsFocus()
   }
 
   const patchTV = async (patch: Partial<TVSettings>) => {
@@ -386,7 +388,7 @@ export default function SettingsScreen({
     ),
     kids: () =>
       account?.kids_mode_active ? (
-        <ValueRow label={t('kids.exitMode')} disabled={kidsBusy} onPress={() => setPinOpen(true)} />
+        <ValueRow label={t('kids.exitMode')} disabled={kidsBusy} hasTVPreferredFocus={kidsRefocus} onPress={() => setPinOpen(true)} />
       ) : account?.kids_profile_enabled ? (
         <>
           <ValueRow label={t('kids.activateMode')} disabled={kidsBusy} onPress={activateKids} />

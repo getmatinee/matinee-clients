@@ -5,18 +5,18 @@
 
 // Progress storage and transport bound to the originating connection
 
-import AsyncStorage from '@react-native-async-storage/async-storage'
 import { currentConnection, request, type Connection } from './api'
+import durable from './durableStorage'
 import { createProgressQueue, permanentRejection, progressScope, pruneQueue, type ProgressDocument, type QueuedProgress } from './progressQueueCore'
 
 const KEY = 'matinee.progressQueue'
 
 async function readDocument(): Promise<unknown> {
-  const raw = await AsyncStorage.getItem(KEY)
+  const raw = await durable.get(KEY)
   if (!raw) return null
   try { return JSON.parse(raw) } catch {
-    await AsyncStorage.setItem(`${KEY}.corrupt`, raw)
-    await AsyncStorage.removeItem(KEY)
+    await durable.set(`${KEY}.corrupt`, raw)
+    await durable.set(KEY, null)
     return null
   }
 }
@@ -24,7 +24,7 @@ async function readDocument(): Promise<unknown> {
 function createQueue() {
   return createProgressQueue({
     read: readDocument,
-    write: (document) => AsyncStorage.setItem(KEY, JSON.stringify(document)),
+    write: (document) => durable.set(KEY, JSON.stringify(document)),
   })
 }
 
@@ -67,7 +67,7 @@ export async function importQueuedProgress(legacy: unknown): Promise<number> {
     }
     if (Object.keys(rows).length === 0) delete document.scopes[scope]
   }
-  await AsyncStorage.setItem(KEY, JSON.stringify(document))
+  await durable.set(KEY, JSON.stringify(document))
   queue = createQueue()
   return imported
 }

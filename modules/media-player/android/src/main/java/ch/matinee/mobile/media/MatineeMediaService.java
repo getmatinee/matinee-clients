@@ -77,12 +77,10 @@ public class MatineeMediaService extends MediaLibraryService {
     static final String EVENT_SLEEP_ELAPSED = "matinee.event.sleepElapsed";
     static final String EVENT_FAVORITE = "matinee.event.favorite";
 
-    // The recover budget is the JS player's too. The seek settle keeps a dragged scrubber from reporting every position it passes
     private static final long TICK_MS = 1000;
+    // Keeps a dragged scrubber from reporting every position it passes
     private static final long SEEK_SETTLE_MS = 600;
     private static final long FADE_IN_MS = 120;
-    private static final int RECOVER_MAX_ATTEMPTS = 5;
-    private static final long RECOVER_MIN_GAP_MS = 5000;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
 
@@ -130,10 +128,9 @@ public class MatineeMediaService extends MediaLibraryService {
     private Runnable sleepTimer;
     private Runnable seekSettle;
     private final MissingTracks missing = new MissingTracks();
-    private int recoverAttempts;
+    private final RetryBudget retry = new RetryBudget();
     private int recoverGeneration;
     private boolean sessionExpired;
-    private long lastRecoverMs;
     // Survives a cleared queue, so the stopped report still has its track
     private Track lastTrack;
     private long lastPositionMs;
@@ -149,7 +146,8 @@ public class MatineeMediaService extends MediaLibraryService {
         @Override
         public void run() {
             if (player.isPlaying()) {
-                recoverAttempts = 0;
+                Track playing = currentTrack();
+                if (playing != null) retry.played(playing.mediaFileId, player.getCurrentPosition());
                 missing.clear();
                 remember();
                 progress.save(lastTrack, player.getCurrentPosition() / 1000.0, false, false, false);
@@ -817,15 +815,12 @@ public class MatineeMediaService extends MediaLibraryService {
                     return;
                 }
             }
-            if (recoverAttempts >= RECOVER_MAX_ATTEMPTS) {
-                // The stream is not coming back on its own, so say so and let the next play try again
-                recoverAttempts = 0;
+            Track failed = currentTrack();
+            long wait = retry.nextDelay(failed == null ? null : failed.mediaFileId, player.getCurrentPosition(), System.currentTimeMillis());
+            if (wait < 0) {
                 giveUp("stream", null);
                 return;
             }
-            recoverAttempts += 1;
-            long wait = Math.max(0, RECOVER_MIN_GAP_MS - (System.currentTimeMillis() - lastRecoverMs));
-            lastRecoverMs = System.currentTimeMillis() + wait;
             Log.w(TAG, "Stream failed, reopening", error);
             final int generation = recoverGeneration;
             handler.postDelayed(

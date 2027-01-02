@@ -7,7 +7,7 @@
 
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { baseUrlCandidates, ipAddressMayHelp, isLocalHost, versionVerdict } from './serverCheck'
+import { baseUrlCandidates, findServer, ipAddressMayHelp, isLocalHost, versionVerdict, type VersionVerdict } from './serverCheck'
 
 test('only a host on a local network may answer over plain http', () => {
   const cases: [string, boolean][] = [
@@ -97,4 +97,47 @@ test('a server is accepted while its announced range covers the app level', () =
     ['a refused answer that carries a level', false, { api_version: 3 }, 'unreachable'],
   ]
   for (const [name, ok, body, verdict] of cases) assert.equal(versionVerdict(ok, body), verdict, name)
+})
+
+test('a local host typed without a port is also asked at the port the server listens on, and a public one never', () => {
+  assert.deepEqual(baseUrlCandidates('192.168.1.5'), ['https://192.168.1.5', 'http://192.168.1.5', 'http://192.168.1.5:8080'])
+  assert.deepEqual(baseUrlCandidates('nas.local/'), ['https://nas.local', 'http://nas.local', 'http://nas.local:8080'])
+  assert.deepEqual(baseUrlCandidates('[fd00::5]'), ['https://[fd00::5]', 'http://[fd00::5]', 'http://[fd00::5]:8080'])
+  assert.deepEqual(baseUrlCandidates('nas.local/matinee'), ['https://nas.local/matinee', 'http://nas.local/matinee'], 'a path belongs to a proxy')
+  assert.deepEqual(baseUrlCandidates('http://192.168.1.5'), ['http://192.168.1.5'])
+  assert.deepEqual(baseUrlCandidates('8.8.8.8'), ['https://8.8.8.8'])
+})
+
+test('an IPv6 address typed without brackets gets them, and a public one stays on https', () => {
+  assert.deepEqual(baseUrlCandidates('fd00::5'), ['https://[fd00::5]', 'http://[fd00::5]', 'http://[fd00::5]:8080'])
+  assert.deepEqual(baseUrlCandidates('http://fd00::5/api/'), ['http://[fd00::5]'])
+  assert.deepEqual(baseUrlCandidates('::1'), ['https://[::1]', 'http://[::1]', 'http://[::1]:8080'])
+  assert.deepEqual(baseUrlCandidates('2001:db8::1'), ['https://[2001:db8::1]'])
+  assert.deepEqual(baseUrlCandidates('abcd::1'), ['https://[abcd::1]'])
+  assert.deepEqual(baseUrlCandidates('nas:8080'), ['https://nas:8080', 'http://nas:8080'])
+})
+
+test('the http addresses are asked together once https gave no answer, and another page on port 80 does not hide the server', async () => {
+  const asked: string[] = []
+  const waiting = new Map<string, (verdict: VersionVerdict | null) => void>()
+  const probe = (baseUrl: string) => {
+    asked.push(baseUrl)
+    return new Promise<VersionVerdict | null>((resolve) => { waiting.set(baseUrl, resolve) })
+  }
+  const answer = async (baseUrl: string, verdict: VersionVerdict | null) => {
+    waiting.get(baseUrl)!(verdict)
+    await new Promise((resolve) => setImmediate(resolve))
+  }
+  const found = findServer('192.168.1.5', probe)
+  assert.deepEqual(asked, ['https://192.168.1.5'])
+  await answer('https://192.168.1.5', null)
+  assert.deepEqual(asked.slice(1), ['http://192.168.1.5', 'http://192.168.1.5:8080'])
+  await answer('http://192.168.1.5:8080', 'ok')
+  assert.deepEqual(await found, { baseUrl: 'http://192.168.1.5:8080', verdict: 'ok' }, 'a silent port 80 costs no wait')
+
+  const answers = (verdicts: (VersionVerdict | null)[]) => findServer('192.168.1.5', async () => verdicts.shift() ?? null)
+  assert.deepEqual(await answers([null, 'unreachable', 'ok']), { baseUrl: 'http://192.168.1.5:8080', verdict: 'ok' })
+  assert.equal((await answers([null, 'unreachable', 'outdated']))?.verdict, 'outdated', 'a Matinee server says more than a foreign page')
+  assert.equal((await answers(['unreachable', 'ok', 'ok']))?.verdict, 'unreachable', 'an https answer decides')
+  assert.equal(await answers([null, null, null]), null)
 })

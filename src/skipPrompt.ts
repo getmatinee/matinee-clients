@@ -18,6 +18,8 @@ export interface PlaybackMarkers {
 
 type SkipPrompt = 'recap' | 'intro' | 'outro'
 
+const SCENE_AFTER_CREDITS_S = 10
+
 // Recap wins over intro and both over the outro, in the order the web player checks them
 export function activeSkipPrompt(markers: PlaybackMarkers | null, position: number, duration: number): SkipPrompt | null {
   if (duration <= 0) return null
@@ -26,4 +28,9 @@ export function activeSkipPrompt(markers: PlaybackMarkers | null, position: numb
   if (intro && position >= intro.start && position < intro.end - 1) return 'intro'
   if (outro && position >= outro.start && position < Math.min(outro.end, duration)) return 'outro'
   return null
+}
+
+// Scenes after the credits stay reachable, while a few last seconds of black picture are skipped with them
+export function creditsSkipTarget(outro: SegmentMarker, duration: number): number {
+  return duration - outro.end > SCENE_AFTER_CREDITS_S ? outro.end : duration
 }

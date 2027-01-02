@@ -69,7 +69,7 @@ const hooks = registerHooks({
           '../api': api,
         }
       : parent.endsWith('/progressQueue.ts')
-        ? { '@react-native-async-storage/async-storage': 'export default globalThis.migrateTest.storage', './api': api }
+        ? { './durableStorage': 'export default globalThis.migrateTest.durable', './api': api }
         : parent.endsWith('/kidsPolicy.ts')
           ? { '@react-native-async-storage/async-storage': 'export default globalThis.migrateTest.storage' }
           : {}

@@ -98,6 +98,7 @@ export default function SeriesScreen({
   const [episodes, setEpisodes] = useState<TVEpisode[]>([])
   const [loading, setLoading] = useState(true)
   const [loadingEpisodes, setLoadingEpisodes] = useState(false)
+  const [episodesAnswered, setEpisodesAnswered] = useState(false)
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
   const [episodesError, setEpisodesError] = useState('')
@@ -204,7 +205,9 @@ export default function SeriesScreen({
         setEpisodesError(err?.message || t('common.error'))
       })
       .finally(() => {
-        if (alive) setLoadingEpisodes(false)
+        if (!alive) return
+        setLoadingEpisodes(false)
+        setEpisodesAnswered(true)
       })
     return () => {
       alive = false
@@ -228,7 +231,9 @@ export default function SeriesScreen({
         }
       : null)
 
-  const claimFocus = useFirstFocusClaim(playTarget != null && error === '')
+  // Without an episode to play the list button takes the focus, once nothing can turn one up any more
+  const nothingToPlay = series != null && resumeSettled && !loading && (seasons.length === 0 || episodesAnswered)
+  const claimFocus = useFirstFocusClaim(error === '' && (playTarget != null || nothingToPlay))
   const canMarkSeason = activeSeason != null && playableEpisodes.length > 0
   const artwork = series?.backdrop_url || series?.poster_url
   const play = (mediaFileId: string, episodeTitle: string) => onPlay(mediaFileId, episodeTitle, artwork)
@@ -277,7 +282,7 @@ export default function SeriesScreen({
             />
           )}
           {series != null && (
-            <FocusButton icon={inLists ? 'playlist-add-check' : 'playlist-add'} label={t(inLists ? 'addToList.inLists' : 'addToList.add')} onPress={() => setListsOpen(true)} hasTVPreferredFocus={listsRefocus} />
+            <FocusButton icon={inLists ? 'playlist-add-check' : 'playlist-add'} label={t(inLists ? 'addToList.inLists' : 'addToList.add')} onPress={() => setListsOpen(true)} hasTVPreferredFocus={listsRefocus || (claimFocus && !playTarget)} />
           )}
         </FocusGuide>
       )}
